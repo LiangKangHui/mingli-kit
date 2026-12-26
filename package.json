@@ -1,0 +1,67 @@
+{
+  "name": "mingli-kit",
+  "version": "0.1.0",
+  "description": "命理计算引擎：八字、紫微斗数、周易六爻、星座、塔罗与每日运势，附带 AI 解读模版和 MCP 服务。Chinese metaphysics engine (BaZi, Zi Wei Dou Shu, I Ching, Tarot, Zodiac) for apps and AI agents.",
+  "main": "./dist/index.cjs",
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "bazi",
+    "八字",
+    "ziwei",
+    "紫微斗数",
+    "iching",
+    "周易",
+    "六爻",
+    "tarot",
+    "塔罗",
+    "horoscope",
+    "星座",
+    "mcp",
+    "ai"
+  ],
+  "author": "LiangKangHui",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "iztro": "^2.7.1",
+    "lunar-javascript": "^1.7.9",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "bin": {
+    "mingli-mcp": "./dist/mcp.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LiangKangHui/mingli-kit.git"
+  },
+  "homepage": "https://github.com/LiangKangHui/mingli-kit#readme",
+  "bugs": {
+    "url": "https://github.com/LiangKangHui/mingli-kit/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
