@@ -46,7 +46,7 @@ mingli-kit 的思路是分工：
 目前从 GitHub Release 安装（暂未发布到 npm 官方仓库）：
 
 ```bash
-npm install https://github.com/LiangKangHui/mingli-kit/releases/download/v0.1.0/mingli-kit-0.1.0.tgz
+npm install https://github.com/LiangKangHui/mingli-kit/releases/download/v0.2.0/mingli-kit-0.2.0.tgz
 ```
 
 也可以直接装 GitHub 上的最新代码（需要 Node.js 22+，安装时会自动构建）：
@@ -103,7 +103,7 @@ const { system, user } = buildPrompt({ kind: 'daily', data: today });
 ```json
 {
   "mcpServers": {
-    "mingli": { "command": "npx", "args": ["-y", "-p", "https://github.com/LiangKangHui/mingli-kit/releases/download/v0.1.0/mingli-kit-0.1.0.tgz", "mingli-mcp"] }
+    "mingli": { "command": "npx", "args": ["-y", "-p", "https://github.com/LiangKangHui/mingli-kit/releases/download/v0.2.0/mingli-kit-0.2.0.tgz", "mingli-mcp"] }
   }
 }
 ```
@@ -148,7 +148,7 @@ const { system, user } = buildPrompt({ kind: 'daily', data: today });
 The idea: let code do the exact calendar math (stems & branches, solar terms, true solar time) and let the LLM only *interpret* the structured result. Same input → same chart, so results are testable and the model cannot hallucinate stars or hexagrams.
 
 ```bash
-npm install https://github.com/LiangKangHui/mingli-kit/releases/download/v0.1.0/mingli-kit-0.1.0.tgz
+npm install https://github.com/LiangKangHui/mingli-kit/releases/download/v0.2.0/mingli-kit-0.2.0.tgz
 ```
 
 ```ts
