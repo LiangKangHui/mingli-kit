@@ -1,6 +1,6 @@
 import { astro } from 'iztro';
 import type { BirthProfile } from './types';
-import { formatTime, resolveBirthTime } from './time';
+import { formatTime, isHourUnknown, resolveBirthTime } from './time';
 
 export interface ZiweiStar {
   name: string;
@@ -19,6 +19,7 @@ export interface ZiweiPalace {
 }
 
 export interface ZiweiChart {
+  available: true;
   solarTime: string;
   /** 命主 */
   soul: string;
@@ -27,6 +28,13 @@ export interface ZiweiChart {
   /** 五行局 */
   fiveElementsClass: string;
   palaces: ZiweiPalace[];
+}
+
+/** 时辰未知时的返回：紫微按时辰安命宫，缺时辰排不出盘 */
+export interface ZiweiUnavailable {
+  available: false;
+  reason: 'hourUnknown';
+  message: string;
 }
 
 /** 小时 → iztro 的时辰序号（0 早子时 … 11 亥时，12 晚子时） */
@@ -41,8 +49,15 @@ const star = (s: any): ZiweiStar => ({
   ...(s.mutagen ? { mutagen: s.mutagen } : {}),
 });
 
-/** 紫微斗数排盘（基于 iztro） */
-export function ziweiChart(profile: BirthProfile): ZiweiChart {
+/** 紫微斗数排盘（基于 iztro）。用 `available` 区分有盘与缺时辰 */
+export function ziweiChart(profile: BirthProfile): ZiweiChart | ZiweiUnavailable {
+  if (isHourUnknown(profile)) {
+    return {
+      available: false,
+      reason: 'hourUnknown',
+      message: '紫微斗数按出生时辰安命宫，补上时辰后才能排盘。',
+    };
+  }
   const t = resolveBirthTime(profile);
   const a = astro.bySolar(
     `${t.year}-${t.month}-${t.day}`,
@@ -52,6 +67,7 @@ export function ziweiChart(profile: BirthProfile): ZiweiChart {
     'zh-CN',
   );
   return {
+    available: true,
     solarTime: formatTime(t),
     soul: a.soul,
     body: a.body,

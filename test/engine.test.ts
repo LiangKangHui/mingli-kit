@@ -31,7 +31,7 @@ describe('八字', () => {
   it('2000-01-01 12:00 为 己卯 丙子 戊午 戊午', () => {
     const c = baziChart({ birth: '2000-01-01 12:00', gender: 'female' });
     const p = c.pillars;
-    expect([p.year.ganZhi, p.month.ganZhi, p.day.ganZhi, p.hour.ganZhi]).toEqual(['己卯', '丙子', '戊午', '戊午']);
+    expect([p.year.ganZhi, p.month.ganZhi, p.day.ganZhi, p.hour?.ganZhi]).toEqual(['己卯', '丙子', '戊午', '戊午']);
     expect(c.dayMaster).toBe('戊');
     expect(c.dayMasterWuXing).toBe('土');
   });
@@ -40,7 +40,7 @@ describe('八字', () => {
     const c = baziChart(me);
     expect(c.pillars.day.ganZhi).toBe('壬午');
     expect(c.pillars.day.shiShen).toBe('日主');
-    expect(c.pillars.hour.shiShen).toBe('食神');
+    expect(c.pillars.hour?.shiShen).toBe('食神');
     expect(Object.values(c.wuxingCount).reduce((a, b) => a + b, 0)).toBe(8);
     expect(c.daYun.length).toBeGreaterThan(0);
     expect(c.daYun[0].ganZhi).toHaveLength(2);
@@ -49,7 +49,7 @@ describe('八字', () => {
   it('提供经度时用真太阳时', () => {
     const c = baziChart({ ...me, longitude: 87.6 });
     expect(c.solarTime.startsWith('1990-05-17 06:')).toBe(true);
-    expect(c.pillars.hour.zhi).toBe('卯');
+    expect(c.pillars.hour?.zhi).toBe('卯');
   });
 });
 
@@ -74,6 +74,7 @@ describe('紫微斗数', () => {
 
   it('排出十二宫', () => {
     const z = ziweiChart(me);
+    if (!z.available) throw new Error('应能排盘');
     expect(z.palaces).toHaveLength(12);
     expect(z.soul).toBe('巨门');
     expect(z.fiveElementsClass).toBe('火六局');
