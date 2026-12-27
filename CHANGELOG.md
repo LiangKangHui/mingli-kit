@@ -1,5 +1,27 @@
 # 更新日志
 
+## 0.2.0 — 2026-12-27
+
+新增
+
+- `tideCurve` 能量潮汐：连续多日分值、平滑潮位与涨落阶段
+- `lifeKline` 人生 K 线：大运 × 流年的 open / close / high / low、均线与阶段主题
+- `compatibility` 双人合盘；`compatibilityLite` 只用月日，可从 `mingli-kit/lite` 单独引入
+- `crossResonance` 东西方三系同频
+- `almanac` 独立黄历与节气，不需要出生信息
+- `dayMasterStrength` 日主强弱与基础喜用神（扶抑法）、月令旺相休囚死
+- 时辰未知：`hourUnknown: true` 或 `birth` 只写日期
+- `drawTarot` 支持 `picks`，用户点哪张就是哪张
+- `GLOSSARY` 白话词典；地支三合、相刑、六害与天干五合
+- MCP 新增 6 个工具
+
+变更（从 0.1.0 升级请留意）
+
+- `pillars.hour` 可能为 `null`；`ziweiChart` 返回值要先判断 `available`
+- `birth` 只写日期时，不再默认按中午 12:00 排时柱
+- 日运评分改为新模型，计入月令、藏干、喜用神与合冲刑害，相邻两天不再出现相同的分数和建议；幸运色与数字改取喜用神
+- 日运的年柱、月柱改为按日换年、换月，交节当天与黄历一致
+
 ## 0.1.0 — 2026-12-26
 
 首个版本。

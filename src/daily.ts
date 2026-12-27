@@ -2,10 +2,12 @@ import LunarJS from 'lunar-javascript';
 import { baziChart, type BaziChart } from './bazi';
 import { drawTarot, type DrawnCard } from './tarot';
 import { parseDateTime } from './time';
-import type { BirthProfile, WuXing } from './types';
+import type { BirthProfile } from './types';
 import { castByCoins, type Divination } from './yijing';
+import { TEN_GODS } from './data/tengod';
+import { dayMasterStrength, scoreTransit, type DayMasterStrength, type ScorePart } from './score';
 import {
-  GAN, WUXING_COLORS, WUXING_NUMBERS, WUXING, isChong, isHe, relationTo, wuxingOf, type Relation,
+  WUXING_COLORS, WUXING_NUMBERS, relationTo, wuxingOf, type Relation, type TenGod, type ZhiRelation,
 } from './wuxing';
 import { zodiacSign, type ZodiacSign } from './zodiac';
 
@@ -31,12 +33,15 @@ export interface DailyFortune {
   ji: string[];
   bazi?: {
     /** 当日天干对日主的十神 */
-    tenGod: string;
+    tenGod: TenGod;
     relation: Relation;
     scores: FortuneScores;
+    /** 整体分的逐项来源：60 + 各项 delta 之和（再限制到 5–98） */
+    reasons: ScorePart[];
     keywords: string[];
     advice: string;
     warnings: string[];
+    /** 幸运色、数取第一喜用神对应的五行 */
     luckyColors: string[];
     luckyNumbers: number[];
   };
@@ -45,78 +50,62 @@ export interface DailyFortune {
   yijing?: Divination;
 }
 
-const TEN_GOD: Record<Relation, [string, string]> = {
-  // [阴阳相同, 阴阳不同]
-  同我: ['比肩', '劫财'],
-  我生: ['食神', '伤官'],
-  我克: ['偏财', '正财'],
-  克我: ['七杀', '正官'],
-  生我: ['偏印', '正印'],
+/** 十神在各维度上相对整体分的偏移。十组互不相同，相邻两天十神必不同，五维分数因此不会重复 */
+const DIMENSION: Record<TenGod, Omit<FortuneScores, 'overall'>> = {
+  比肩: { career: 1, wealth: -5, love: -1, health: 6 },
+  劫财: { career: 0, wealth: -9, love: -4, health: 4 },
+  食神: { career: 2, wealth: 4, love: 5, health: 3 },
+  伤官: { career: 5, wealth: 2, love: -5, health: -3 },
+  偏财: { career: 3, wealth: 9, love: 2, health: -4 },
+  正财: { career: 1, wealth: 8, love: 4, health: -1 },
+  七杀: { career: 8, wealth: -2, love: -4, health: -7 },
+  正官: { career: 9, wealth: 1, love: 3, health: -3 },
+  偏印: { career: 2, wealth: -6, love: -4, health: 3 },
+  正印: { career: 4, wealth: -4, love: 1, health: 7 },
 };
 
-/** 简化模型：只看当日天干与日主的生克关系，不判断喜用神 */
-const BASE: Record<Relation, { scores: FortuneScores; keywords: string[]; advice: string }> = {
-  同我: {
-    scores: { overall: 70, career: 65, wealth: 55, love: 65, health: 75 },
-    keywords: ['人际活跃', '合作', '竞争'],
-    advice: '适合团队协作、拓展人脉；注意避免与人争执和冲动消费。',
-  },
-  我生: {
-    scores: { overall: 72, career: 68, wealth: 66, love: 74, health: 70 },
-    keywords: ['表达', '创意', '展现才华'],
-    advice: '适合表达想法、做创意类工作；说话注意分寸。',
-  },
-  我克: {
-    scores: { overall: 75, career: 70, wealth: 82, love: 68, health: 68 },
-    keywords: ['财运', '务实', '收获'],
-    advice: '适合处理钱财和具体事务，量力而行，别贪多。',
-  },
-  克我: {
-    scores: { overall: 65, career: 78, wealth: 62, love: 60, health: 62 },
-    keywords: ['压力', '责任', '规则'],
-    advice: '工作上有压力也有机会，按规矩办事，注意劳逸结合。',
-  },
-  生我: {
-    scores: { overall: 78, career: 70, wealth: 60, love: 70, health: 80 },
-    keywords: ['贵人', '学习', '安稳'],
-    advice: '适合学习充电，向前辈请教，容易得到帮助。',
-  },
+const DAY_BRANCH_WARNING: Partial<Record<ZhiRelation, string>> = {
+  六冲: '相冲，出行和重要决定多留余地',
+  相刑: '相刑，小事别较真',
+  六害: '相害，重要的话当面讲清楚',
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-const isYang = (gan: string) => GAN.indexOf(gan as (typeof GAN)[number]) % 2 === 0;
 
-function baziDaily(chart: BaziChart, dayGan: string, dayZhi: string): NonNullable<DailyFortune['bazi']> {
+function baziDaily(
+  chart: BaziChart, strength: DayMasterStrength, dayGanZhi: string, monthZhi: string,
+): NonNullable<DailyFortune['bazi']> {
+  const [dayGan, dayZhi] = [...dayGanZhi];
   const relation = relationTo(chart.dayMasterWuXing, wuxingOf(dayGan));
-  const tenGod = TEN_GOD[relation][isYang(dayGan) === isYang(chart.dayMaster) ? 0 : 1];
-  const base = BASE[relation];
-  const scores = { ...base.scores };
-  const keywords = [...base.keywords];
-  const warnings: string[] = [];
-  const natalZhi = chart.pillars.day.zhi;
+  const { score, tenGod, dayBranch, parts } = scoreTransit(chart, strength, dayGanZhi, { monthZhi });
+  const profile = TEN_GODS[tenGod];
+  const keywords = [...profile.keywords];
+  // 日支为感情宫位，合冲对感情影响更明显
+  const loveShift = (dayBranch.includes('六合') ? 5 : 0) - (dayBranch.includes('六冲') ? 5 : 0);
+  if (dayBranch.includes('六冲')) keywords.push('变动');
+  if (dayBranch.includes('六合') || dayBranch.includes('三合')) keywords.push('和合');
 
-  if (isChong(dayZhi, natalZhi)) {
-    for (const k of Object.keys(scores) as (keyof FortuneScores)[]) scores[k] -= 8;
-    keywords.push('变动');
-    warnings.push(`今日${dayZhi}与日支${natalZhi}相冲，出行和重要决定多留余地。`);
-  } else if (isHe(dayZhi, natalZhi)) {
-    scores.overall += 5;
-    scores.love += 6;
-    keywords.push('和合');
-  }
-  for (const k of Object.keys(scores) as (keyof FortuneScores)[]) scores[k] = clamp(scores[k]);
-
-  // 幸运色、数取「生我」的五行（印星），寓意得助
-  const support = WUXING[(WUXING.indexOf(chart.dayMasterWuXing) + 4) % 5] as WuXing;
+  const offset = DIMENSION[tenGod];
+  const lucky = strength.favorable[0];
+  const warnings = dayBranch.flatMap((r) => DAY_BRANCH_WARNING[r] ?? []);
   return {
     tenGod,
     relation,
-    scores,
+    scores: {
+      overall: score,
+      career: clamp(score + offset.career),
+      wealth: clamp(score + offset.wealth),
+      love: clamp(score + offset.love + loveShift),
+      health: clamp(score + offset.health),
+    },
+    reasons: parts,
     keywords,
-    advice: base.advice,
-    warnings,
-    luckyColors: WUXING_COLORS[support],
-    luckyNumbers: WUXING_NUMBERS[support],
+    advice: profile.advice,
+    warnings: warnings.length
+      ? [`今日${dayZhi}与日支${chart.pillars.day.zhi}${warnings.join('；')}。`]
+      : [],
+    luckyColors: WUXING_COLORS[lucky],
+    luckyNumbers: WUXING_NUMBERS[lucky],
   };
 }
 
@@ -140,7 +129,7 @@ export function dailyFortune(profile: BirthProfile, date: string, options: Daily
 
   const result: DailyFortune = {
     date: dateStr,
-    dayGanZhi: `${lunar.getYearInGanZhiExact()}年 ${lunar.getMonthInGanZhiExact()}月 ${lunar.getDayInGanZhi()}日`,
+    dayGanZhi: `${lunar.getYearInGanZhiByLiChun()}年 ${lunar.getMonthInGanZhi()}月 ${lunar.getDayInGanZhi()}日`,
     lunarDate: `${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`,
     yi: lunar.getDayYi(),
     ji: lunar.getDayJi(),
@@ -148,7 +137,7 @@ export function dailyFortune(profile: BirthProfile, date: string, options: Daily
 
   if (systems.has('bazi')) {
     const chart = options.chart ?? baziChart(profile);
-    result.bazi = baziDaily(chart, lunar.getDayGan(), lunar.getDayZhi());
+    result.bazi = baziDaily(chart, dayMasterStrength(chart), lunar.getDayInGanZhi(), lunar.getMonthZhi());
   }
   if (systems.has('zodiac')) result.zodiac = zodiacSign(profile.birth);
   if (systems.has('tarot')) result.tarot = drawTarot({ seed: `${seed}|tarot`, majorOnly: true }).cards[0];

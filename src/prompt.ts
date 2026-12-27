@@ -1,6 +1,6 @@
 export const DISCLAIMER = '本内容基于传统文化与娱乐目的生成，仅供参考，请理性看待。';
 
-export type PromptKind = 'natal' | 'daily' | 'divination' | 'tarot';
+export type PromptKind = 'natal' | 'daily' | 'divination' | 'tarot' | 'kline' | 'compat';
 
 export interface PromptOptions {
   kind: PromptKind;
@@ -23,6 +23,8 @@ const TASK: Record<PromptKind, string> = {
   natal: '根据命盘数据，解读这个人的性格特点、优势与需要注意的地方。',
   daily: '根据今日运势数据，写一段今日运势，包含整体、事业、财运、感情、健康，以及一句行动建议。',
   divination: '根据卦象（本卦、动爻、变卦）解读问题的走向，给出建议。',
+  kline: '根据人生 K 线数据，说明当前大运与流年所处的阶段，以及未来几年适合推进还是积累。',
+  compat: '根据双人合盘数据，说明两个人的互补之处、相处雷区，并给出具体的相处建议。',
   tarot: '根据牌阵中每个位置的牌与正逆位解读问题，给出建议。',
 };
 

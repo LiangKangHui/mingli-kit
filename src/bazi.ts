@@ -1,6 +1,6 @@
 import LunarJS from 'lunar-javascript';
 import type { BirthProfile, WuXing } from './types';
-import { formatTime, resolveBirthTime } from './time';
+import { formatDate, formatTime, isHourUnknown, resolveBirthTime } from './time';
 import { WUXING, wuxingOf } from './wuxing';
 
 const { Solar } = LunarJS;
@@ -29,19 +29,23 @@ export interface DaYun {
 }
 
 export interface BaziChart {
-  /** 实际用于排盘的时刻（若提供经度则为真太阳时） */
+  /** 实际用于排盘的时刻（若提供经度则为真太阳时）；时辰未知时只有日期 */
   solarTime: string;
   lunarDate: string;
   shengXiao: string;
-  pillars: { year: Pillar; month: Pillar; day: Pillar; hour: Pillar };
+  /** 时辰未知时 `hour` 为 null */
+  pillars: { year: Pillar; month: Pillar; day: Pillar; hour: Pillar | null };
+  hourUnknown: boolean;
+  /** 出生当天正逢换月（节）或立春、时辰又未知时，这些柱可能差一位，应提示用户补时辰 */
+  uncertainPillars: Array<'year' | 'month'>;
   /** 日主（日干） */
   dayMaster: string;
   dayMasterWuXing: WuXing;
-  /** 四柱八字中五行出现的次数（只计天干、地支本气，不计藏干） */
+  /** 各柱中五行出现的次数（只计天干、地支本气，不计藏干）；时辰未知时合计为 6 */
   wuxingCount: Record<WuXing, number>;
   /** 缺失的五行 */
   missing: WuXing[];
-  /** 起运年龄（虚岁） */
+  /** 起运年龄（虚岁）；时辰未知时按正午估算，可能相差一岁 */
   yunStartAge: number;
   daYun: DaYun[];
 }
@@ -65,6 +69,7 @@ function pillar(ec: any, pos: Pos): Pillar {
 
 /** 八字排盘 */
 export function baziChart(profile: BirthProfile): BaziChart {
+  const hourUnknown = isHourUnknown(profile);
   const t = resolveBirthTime(profile);
   const lunar = Solar.fromYmdHms(t.year, t.month, t.day, t.hour, t.minute, 0).getLunar();
   const ec = lunar.getEightChar();
@@ -75,11 +80,12 @@ export function baziChart(profile: BirthProfile): BaziChart {
     year: pillar(ec, 'Year'),
     month: pillar(ec, 'Month'),
     day: pillar(ec, 'Day'),
-    hour: pillar(ec, 'Time'),
+    hour: hourUnknown ? null : pillar(ec, 'Time'),
   };
 
   const wuxingCount = Object.fromEntries(WUXING.map((w) => [w, 0])) as Record<WuXing, number>;
   for (const p of Object.values(pillars)) {
+    if (!p) continue;
     wuxingCount[p.ganWuXing]++;
     wuxingCount[p.zhiWuXing]++;
   }
@@ -96,11 +102,22 @@ export function baziChart(profile: BirthProfile): BaziChart {
       endYear: d.getEndYear(),
     }));
 
+  const uncertainPillars: BaziChart['uncertainPillars'] = [];
+  if (hourUnknown) {
+    const edge = (h: number, m: number) => Solar.fromYmdHms(t.year, t.month, t.day, h, m, 0).getLunar().getEightChar();
+    const from = edge(0, 0);
+    const to = edge(23, 59);
+    if (from.getYear() !== to.getYear()) uncertainPillars.push('year');
+    if (from.getMonth() !== to.getMonth()) uncertainPillars.push('month');
+  }
+
   return {
-    solarTime: formatTime(t),
-    lunarDate: `${lunar.getYearInChinese()}年${lunar.getMonthInChinese()}月${lunar.getDayInChinese()} ${lunar.getTimeZhi()}时`,
+    solarTime: hourUnknown ? formatDate(t) : formatTime(t),
+    lunarDate: `${lunar.getYearInChinese()}年${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}${hourUnknown ? '' : ` ${lunar.getTimeZhi()}时`}`,
     shengXiao: lunar.getYearShengXiaoExact(),
     pillars,
+    hourUnknown,
+    uncertainPillars,
     dayMaster: pillars.day.gan,
     dayMasterWuXing: pillars.day.ganWuXing,
     wuxingCount,

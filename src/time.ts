@@ -48,12 +48,18 @@ export function toTrueSolarTime(t: ParsedTime, longitude: number): ParsedTime {
   };
 }
 
-/** 排盘实际使用的出生时刻：有经度就用真太阳时 */
+/** 时辰是否未知：显式声明，或 `birth` 只写了日期 */
+export const isHourUnknown = (profile: Pick<BirthProfile, 'birth' | 'hourUnknown'>): boolean =>
+  profile.hourUnknown === true || !profile.birth.includes(':');
+
+/** 排盘实际使用的出生时刻：有经度就用真太阳时；时辰未知时取当天正午，仅供定年、月、日柱 */
 export function resolveBirthTime(profile: BirthProfile): ParsedTime {
   const t = parseDateTime(profile.birth);
+  if (isHourUnknown(profile)) return { ...t, hour: 12, minute: 0 };
   return profile.longitude === undefined ? t : toTrueSolarTime(t, profile.longitude);
 }
 
 export const pad = (n: number) => String(n).padStart(2, '0');
+export const formatDate = (t: Pick<ParsedTime, 'year' | 'month' | 'day'>) => `${t.year}-${pad(t.month)}-${pad(t.day)}`;
 export const formatTime = (t: ParsedTime) =>
   `${t.year}-${pad(t.month)}-${pad(t.day)} ${pad(t.hour)}:${pad(t.minute)}`;

@@ -1,6 +1,6 @@
 {
   "name": "mingli-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "命理计算引擎：八字、紫微斗数、周易六爻、星座、塔罗与每日运势，附带 AI 解读模版和 MCP 服务。Chinese metaphysics engine (BaZi, Zi Wei Dou Shu, I Ching, Tarot, Zodiac) for apps and AI agents.",
   "main": "./dist/index.cjs",
   "scripts": {
@@ -46,6 +46,10 @@
     ".": {
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./lite": {
+      "import": "./dist/lite.js",
+      "require": "./dist/lite.cjs"
     }
   },
   "bin": {
